@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Courier Tracking System — Dispatch Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ============ LOGIN / REGISTER SCREEN ============ -->
+<section id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-mark">◈</span>
+      <div>
+        <p class="brand-eyebrow">Dispatch Console</p>
+        <h1 class="brand-title">Courier Tracking System</h1>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Sign In</button>
+      <button class="auth-tab" data-tab="register">Create Account</button>
+    </div>
+
+    <form id="login-form" class="auth-form">
+      <label>Email
+        <input type="email" id="login-email" required placeholder="you@courier.com" />
+      </label>
+      <label>Password
+        <input type="password" id="login-password" required placeholder="••••••••" />
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      <p class="auth-error" id="login-error"></p>
+    </form>
+
+    <form id="register-form" class="auth-form hidden">
+      <label>Full Name
+        <input type="text" id="register-name" required placeholder="Alex Rivera" />
+      </label>
+      <label>Email
+        <input type="email" id="register-email" required placeholder="you@courier.com" />
+      </label>
+      <label>Password
+        <input type="password" id="register-password" required placeholder="••••••••" />
+      </label>
+      <label>Role
+        <select id="register-role">
+          <option value="customer">Customer</option>
+          <option value="courier">Courier</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      <p class="auth-error" id="register-error"></p>
+      <p class="auth-hint" id="register-success"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ MAIN APP SHELL ============ -->
+<div id="app-shell" class="app-shell hidden">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-word">DISPATCH</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard" data-roles="admin">
+        <span class="nav-icon">▤</span> Dashboard
+      </button>
+      <button class="nav-item" data-view="shipments" data-roles="admin,customer,courier">
+        <span class="nav-icon">▣</span> Shipments
+      </button>
+      <button class="nav-item" data-view="tracking" data-roles="admin,customer,courier">
+        <span class="nav-icon">◎</span> Tracking
+      </button>
+      <button class="nav-item" data-view="couriers" data-roles="admin">
+        <span class="nav-icon">▲</span> Couriers
+      </button>
+      <button class="nav-item" data-view="proof" data-roles="admin,courier">
+        <span class="nav-icon">✓</span> Proof of Delivery
+      </button>
+      <button class="nav-item" data-view="predict" data-roles="admin,customer,courier">
+        <span class="nav-icon">◇</span> ETA Predictor
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <span class="user-avatar" id="user-avatar">?</span>
+        <div>
+          <p class="user-name" id="user-name">—</p>
+          <p class="user-role" id="user-role-label">—</p>
+        </div>
+      </div>
+      <button id="logout-btn" class="btn btn-ghost btn-block">Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div>
+        <p class="topbar-eyebrow" id="topbar-eyebrow">Manifest</p>
+        <h2 class="topbar-title" id="topbar-title">Dashboard</h2>
+      </div>
+      <div class="topbar-status">
+        <span class="pulse-dot"></span> Live — API Connected
+      </div>
+    </header>
+
+    <div class="view-wrap">
+
+      <!-- DASHBOARD VIEW (admin only) -->
+      <section id="view-dashboard" class="view">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <p class="stat-label">Total Shipments</p>
+            <p class="stat-value" id="stat-total-shipments">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Total Couriers</p>
+            <p class="stat-value" id="stat-total-couriers">—</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-label">Total Users</p>
+            <p class="stat-value" id="stat-total-users">—</p>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Shipments by Status</h3>
+          <div id="status-breakdown" class="status-breakdown"></div>
+        </div>
+      </section>
+
+      <!-- SHIPMENTS VIEW -->
+      <section id="view-shipments" class="view hidden">
+        <div class="toolbar">
+          <input type="text" id="shipment-search" placeholder="Search by tracking ID, sender, receiver…" class="search-input" />
+          <select id="shipment-filter-status" class="filter-select">
+            <option value="">All statuses</option>
+            <option value="booked">Booked</option>
+            <option value="assigned">Assigned</option>
+            <option value="in_transit">In Transit</option>
+            <option value="delivered">Delivered</option>
+          </select>
+          <button class="btn btn-primary" id="new-shipment-btn">+ New Shipment</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tracking ID</th>
+                <th>Sender → Receiver</th>
+                <th>Service</th>
+                <th>Weight</th>
+                <th>Status</th>
+                <th>Progress</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="shipments-tbody">
+              <tr><td colspan="7" class="empty-row">Loading shipments…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TRACKING VIEW -->
+      <section id="view-tracking" class="view hidden">
+        <div class="panel">
+          <h3 class="panel-title">Look up a shipment</h3>
+          <div class="toolbar">
+            <input type="text" id="track-input" placeholder="Enter tracking ID e.g. TRK-8F3A21C9" class="search-input" />
+            <button class="btn btn-primary" id="track-btn">Track</button>
+          </div>
+          <div id="track-result"></div>
+        </div>
+
+        <div class="panel" id="update-tracking-panel" data-roles="admin,courier">
+          <h3 class="panel-title">Add a tracking update</h3>
+          <form id="update-tracking-form" class="inline-form">
+            <input type="text" id="ut-tracking-id" placeholder="Tracking ID" required />
+            <input type="text" id="ut-location" placeholder="Current location" required />
+            <select id="ut-status" required>
+              <option value="booked">Booked</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_transit">In Transit</option>
+              <option value="delivered">Delivered</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">Add Update</button>
+          </form>
+          <p class="form-msg" id="update-tracking-msg"></p>
+        </div>
+      </section>
+
+      <!-- COURIERS VIEW (admin only) -->
+      <section id="view-couriers" class="view hidden">
+        <div class="toolbar">
+          <h3 class="panel-title" style="margin:0">Courier Roster</h3>
+          <button class="btn btn-primary" id="new-courier-btn">+ Add Courier</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>ID</th><th>Name</th><th>Phone</th><th>Vehicle</th></tr>
+            </thead>
+            <tbody id="couriers-tbody">
+              <tr><td colspan="4" class="empty-row">Loading couriers…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Assign courier to shipment</h3>
+          <form id="assign-courier-form" class="inline-form">
+            <input type="text" id="assign-tracking-id" placeholder="Tracking ID" required />
+            <select id="assign-courier-select" required>
+              <option value="">Select courier…</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">Assign</button>
+          </form>
+          <p class="form-msg" id="assign-msg"></p>
+        </div>
+      </section>
+
+      <!-- PROOF OF DELIVERY VIEW -->
+      <section id="view-proof" class="view hidden">
+        <div class="panel">
+          <h3 class="panel-title">Submit proof of delivery</h3>
+          <form id="proof-form" class="inline-form-col">
+            <input type="text" id="proof-tracking-id" placeholder="Tracking ID" required />
+            <input type="text" id="proof-otp" placeholder="OTP (optional)" />
+            <textarea id="proof-remarks" placeholder="Remarks (optional)"></textarea>
+            <input type="file" id="proof-photo" accept="image/*" />
+            <button type="submit" class="btn btn-secondary">Submit Proof</button>
+          </form>
+          <p class="form-msg" id="proof-msg"></p>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Look up proof of delivery</h3>
+          <div class="toolbar">
+            <input type="text" id="proof-lookup-id" placeholder="Tracking ID" class="search-input" />
+            <button class="btn btn-primary" id="proof-lookup-btn">Look up</button>
+          </div>
+          <div id="proof-result"></div>
+        </div>
+      </section>
+
+      <!-- PREDICT VIEW -->
+      <section id="view-predict" class="view hidden">
+        <div class="panel">
+          <h3 class="panel-title">Predict ETA & delay risk</h3>
+          <form id="predict-form" class="inline-form-col">
+            <input type="text" id="predict-tracking-id" placeholder="Tracking ID" required />
+            <input type="number" id="predict-distance" placeholder="Distance (km)" step="0.1" />
+            <input type="number" id="predict-weight" placeholder="Weight (kg, optional override)" step="0.1" />
+            <select id="predict-service">
+              <option value="">Service type (optional)</option>
+              <option value="standard">Standard</option>
+              <option value="express">Express</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">Predict</button>
+          </form>
+          <p class="form-msg" id="predict-msg"></p>
+          <div id="predict-result"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ============ NEW / EDIT SHIPMENT MODAL ============ -->
+<div id="shipment-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="shipment-modal-title">New Shipment</h3>
+      <button class="modal-close" data-close-modal="shipment-modal">×</button>
+    </div>
+    <form id="shipment-form" class="modal-form">
+      <input type="hidden" id="shipment-id" />
+      <label>Sender Name
+        <input type="text" id="sf-sender" required />
+      </label>
+      <label>Receiver Name
+        <input type="text" id="sf-receiver" required />
+      </label>
+      <label>Pickup Address
+        <input type="text" id="sf-pickup" required />
+      </label>
+      <label>Delivery Address
+        <input type="text" id="sf-delivery" required />
+      </label>
+      <div class="form-row">
+        <label>Weight (kg)
+          <input type="number" id="sf-weight" step="0.1" required />
+        </label>
+        <label>Service Type
+          <select id="sf-service">
+            <option value="standard">Standard</option>
+            <option value="express">Express</option>
+          </select>
+        </label>
+      </div>
+      <label id="sf-status-wrap" class="hidden">Status
+        <select id="sf-status">
+          <option value="booked">Booked</option>
+          <option value="assigned">Assigned</option>
+          <option value="in_transit">In Transit</option>
+          <option value="delivered">Delivered</option>
+        </select>
+      </label>
+      <p class="form-msg" id="shipment-form-msg"></p>
+      <button type="submit" class="btn btn-primary btn-block" id="shipment-form-submit">Book Shipment</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ NEW COURIER MODAL ============ -->
+<div id="courier-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Add Courier</h3>
+      <button class="modal-close" data-close-modal="courier-modal">×</button>
+    </div>
+    <form id="courier-form" class="modal-form">
+      <label>Name
+        <input type="text" id="cf-name" required />
+      </label>
+      <label>Phone
+        <input type="text" id="cf-phone" required />
+      </label>
+      <label>Vehicle
+        <input type="text" id="cf-vehicle" placeholder="Bike / Van / Truck" />
+      </label>
+      <p class="form-msg" id="courier-form-msg"></p>
+      <button type="submit" class="btn btn-primary btn-block">Add Courier</button>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ============ CHATBOT WIDGET ============ -->
+<button id="chat-toggle-btn" class="chat-toggle-btn">💬</button>
+
+<div id="chat-window" class="chat-window hidden">
+  <div class="chat-header">
+    <span>Courier Assistant</span>
+    <button id="chat-close-btn" class="modal-close">×</button>
+  </div>
+  <div id="chat-messages" class="chat-messages">
+    <div class="chat-bubble chat-bubble-bot">
+      Hi! Ask me to track a shipment (e.g. "track TRK-XXXXXXXX"), or ask how to book one.
+    </div>
+  </div>
+  <form id="chat-form" class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Type a message…" autocomplete="off" />
+    <button type="submit" class="btn btn-primary">Send</button>
+  </form>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
