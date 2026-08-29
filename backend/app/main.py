@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, engine
+# from .database import Base, engine
 from . import models  # noqa: F401
 from .routes import login, shipment, tracking, courier, admin, proof, ai, chatbot, complaint, exception, payment
 
